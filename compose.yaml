@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    # host network: the host's Ollama only listens on 127.0.0.1
+    network_mode: host
+    command: uvicorn main:app --host 127.0.0.1 --port 8001 --reload
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - .:/app:ro

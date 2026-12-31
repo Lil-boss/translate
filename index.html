@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translate to English</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1rem/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+  textarea { box-sizing: border-box; width: 100%; font: inherit; padding: .75rem; resize: vertical; }
+  button { font: inherit; padding: .5rem 1.25rem; margin-top: .75rem; }
+  #result { margin-top: 1.5rem; padding: 1rem; border: 1px solid GrayText; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #note { font-size: .875rem; }
+</style>
+<h1>Translate to English</h1>
+<form>
+  <label for="text">Text in any language</label>
+  <textarea id="text" rows="5" maxlength="4000" dir="auto" required autofocus></textarea>
+  <button>Translate</button>
+</form>
+<div role="status">
+  <div id="result" hidden></div>
+  <p id="note"></p>
+</div>
+<script>
+  const [form, text, result, note] = ["form", "#text", "#result", "#note"].map(s => document.querySelector(s));
+  const button = form.querySelector("button");
+  form.onsubmit = async e => {
+    e.preventDefault();
+    button.disabled = true;
+    result.hidden = true;
+    note.textContent = "Translating…";
+    try {
+      const res = await fetch("/translate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: text.value }),
+      });
+      if (res.status === 422) throw new Error("Enter some text, up to 4000 characters.");
+      if (!res.ok) throw new Error("The translator is unavailable. Check that Ollama is running, then try again.");
+      const data = await res.json();
+      result.textContent = data.translation;
+      result.hidden = !data.translation;
+      note.textContent = data.passed_checks
+        ? "Machine translation. It may be wrong, so double-check anything important."
+        : "⚠ Likely wrong: " + data.problems.join("; ");
+    } catch (err) {
+      note.textContent = err instanceof TypeError ? "Can't reach the server." : err.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+</script>
+</html>
